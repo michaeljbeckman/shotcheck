@@ -30,7 +30,7 @@ Errors fail the run. Warnings fail it with `--strict`.
 Needs macOS 13 or later and Swift 5.9 (Xcode 15).
 
 ```
-git clone https://github.com/lunarpebble/shotcheck && cd shotcheck
+git clone https://github.com/michaeljbeckman/shotcheck && cd shotcheck
 swift build -c release
 cp .build/release/shotcheck /usr/local/bin/
 ```
@@ -59,7 +59,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: lunarpebble/shotcheck@v1
+      - uses: michaeljbeckman/shotcheck@main
         with:
           path: fastlane/screenshots
 ```
