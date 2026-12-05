@@ -5,12 +5,12 @@ Read your App Store screenshots before App Review does.
 `shotcheck` reads the text inside every screenshot with Apple's Vision framework, on your Mac, and flags what reviewers reject: a price, "free", a sale, another platform's name, placeholder text.
 
 ```
-$ shotcheck store-screenshots/
-store-screenshots/iphone/05-pay-once.png: error [price, 2.3.7] "$14.99" in "$14.99 once.". A price in a screenshot. Apple rejects prices in screenshots and previews; put the price in the description.
-13 screenshot(s): 12 clean, 1 error(s), 0 warning(s).
+$ shotcheck Tests/Fixtures/rejected-price.png
+Tests/Fixtures/rejected-price.png: error [price, 2.3.7] "$14.99" in "$14.99 once.". A price in a screenshot. Apple rejects prices in screenshots and previews; put the price in the description.
+1 screenshot(s): 0 clean, 1 error(s), 0 warning(s).
 ```
 
-That frame is real. It got our app rejected on December 4, 2026, under guideline 2.3.7, after sitting in the live listing for weeks. Text checkers read your description and keywords. Nothing we used read the pictures.
+That fixture copies a real frame. The original got our app rejected on December 4, 2026, under guideline 2.3.7, after sitting in the live listing for weeks. Text checkers read your description and keywords. Nothing we used read the pictures.
 
 ## What it checks
 
