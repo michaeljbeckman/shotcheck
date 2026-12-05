@@ -1,0 +1,48 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests (rules)
+        run: swift test
+      - name: Build
+        run: swift build -c release
+      - name: Read the fixture screenshots
+        run: |
+          set +e
+          .build/release/shotcheck --format json --dump Tests/Fixtures > report.json
+          status=$?
+          set -e
+          cat report.json
+          # The rejected and Android frames must fail the run.
+          test "$status" -eq 1
+          python3 - <<'PY'
+          import json, os
+          report = {os.path.basename(r["file"]): r for r in json.load(open("report.json"))}
+          expected = json.load(open("Tests/Fixtures/expected.json"))
+          bad = 0
+          for name, rules in expected.items():
+              got = sorted({f["rule"] for f in report[name]["findings"]})
+              if got != sorted(rules):
+                  bad += 1
+                  print(f"{name}: expected {rules}, got {got}. Text read: {report[name].get('text')}")
+          raise SystemExit(bad)
+          PY
+      - name: The clean frame passes alone
+        run: .build/release/shotcheck Tests/Fixtures/clean.png
+  linux-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rules build and pass without Vision
+        run: swift test
+      - name: Text mode works without Vision
+        run: |
+          swift build
+          echo '{"05-pay-once.png": ["$14.99 once.", "Unlock for $14.99"], "01.png": ["Walk through anything."]}' > t.json
+          set +e; .build/debug/shotcheck --text t.json; status=$?; set -e
+          test "$status" -eq 1
