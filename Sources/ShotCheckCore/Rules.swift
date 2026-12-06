@@ -96,7 +96,7 @@ public enum Rules {
         ],
         exceptions: [
             #"\bfree\s+(?:up|of|from|form|space|time|hand|flow)\b"#,   // "free up space", "free of ads"
-            #"\b(?:feel|set|break|run|roam|break)s?\s+free\b"#,
+            #"\b(?:feel|set|break|run|roam)s?\s+free\b"#,
             #"\b(?:hands|sugar|gluten|fat|stress|worry|clutter|distraction|risk|tax|duty|error|lag|ad|ads|cruelty|toll|scent)[- ]free\b"#,
         ])
 
@@ -114,7 +114,9 @@ public enum Rules {
         message: "Another mobile platform is named. Apple doesn't allow other platforms in App Store metadata.",
         patterns: [
             #"\bandroid\b"#, #"\bgoogle\s?play\b"#, #"\bplay\s?store\b"#, #"\bgalaxy\s?store\b"#, #"\bamazon\s?appstore\b"#,
-            #"\bwindows\s?phone\b"#, #"\bhuawei\s?appgallery\b"#,
+            #"\bwindows\s?phone\b"#, #"\bhuawei\s?appgallery\b"#, #"\bwear\s?os\b"#, #"\bharmony\s?os\b"#,
+            // Alternative app marketplaces are named in 2.3.10 too.
+            #"\baltstore\b"#, #"\bepic\s+games\s+store\b"#, #"\baptoide\b"#, #"\bf-droid\b"#, #"(?-i:\bAPKs?\b)"#,
         ])
 
     /// Guideline 2.1 / 2.3.3: placeholder and unfinished content.
@@ -132,16 +134,91 @@ public enum Rules {
         message: "\"Beta\", \"demo\" or \"trial version\" suggests an unfinished app.",
         patterns: [#"\bbeta\b"#, #"\bdemo\s+version\b"#, #"\btrial\s+version\b"#, #"\bpre-?release\b"#])
 
-    public static let all: [Rule] = [price, free, discount, otherPlatforms, placeholder, beta]
+    /// Guideline 2.3.8: "For Kids" and "For Children" are reserved for the Kids Category.
+    public static let kids = Rule(
+        id: "kids", severity: .warning, guideline: "2.3.8",
+        message: "\"For Kids\" and \"For Children\" are reserved for apps in the Kids Category. Disable this rule if yours is one.",
+        patterns: [#"\bfor\s+(?:kids|children)\b"#])
+
+    /// Guideline 5.2.4: don't suggest Apple endorses the app. Apple adds the "Editors' Choice" badge itself.
+    public static let appleEndorsement = Rule(
+        id: "apple-endorsement", severity: .warning, guideline: "5.2.4",
+        message: "This suggests Apple endorses the app. Apple applies its own badges; don't claim them in screenshots.",
+        patterns: [
+            #"\beditor[s'’]{0,2}\s+choice\b"#, #"\b(?:app|game)\s+of\s+the\s+(?:day|year)\b"#,
+            #"\bfeatured\s+(?:by|on)\s+(?:apple|the\s+app\s+store)\b"#, #"\bapple\s+design\s+awards?\b"#,
+            #"\b(?:approved|endorsed|recommended|certified)\s+by\s+apple\b"#,
+            #"\bapple[- ](?:approved|endorsed|recommended|certified)\b"#,
+        ])
+
+    /// Guideline 2.3.7 asks for no unverifiable product claims; "#1" and "best app" draw rejections.
+    public static let claims = Rule(
+        id: "claims", severity: .warning, guideline: "2.3.7",
+        message: "A ranking or superlative claim. Apple rejects unverifiable product claims; cite the source or cut it.",
+        patterns: [
+            #"#\s?1(?!\d|[.,]\d)"#, #"\bno\.\s?1\b"#, #"\bnumber\s+one\b"#,
+            #"\b(?:the\s+)?best\s+(?:\w+\s+)?apps?\b"#, #"\b(?:top[- ]rated|top[- ]ranked|leading)\s+(?:\w+\s+)?(?:app|game)s?\b"#,
+            #"\bworld['’]?s\s+(?:best|first|fastest|smartest|leading|most\s+\w+)\b"#,
+            #"\baward[- ]winning\b"#,
+        ],
+        exceptions: [
+            // A track, level or episode numbered 1 is UI, not a ranking.
+            #"\b(?:track|level|step|episode|chapter|issue|item|round|part|page|room|table|game|player|team|lane|seat|day|week)\s*#\s?1\b"#,
+        ])
+
+    /// Guideline 2.3.9: show fictional account details, not a real person's.
+    public static let realData = Rule(
+        id: "real-data", severity: .warning, guideline: "2.3.9",
+        message: "A real-looking email address. Apple asks for fictional account details in screenshots (name@example.com).",
+        patterns: [#"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b"#],
+        exceptions: [#"\b[\w.+-]+@(?:[\w-]+\.)*(?:example\.(?:com|org|net)|example|test|invalid|localhost)\b"#])
+
+    public static let all: [Rule] = [price, free, discount, otherPlatforms, placeholder, beta, kids, appleEndorsement, claims, realData]
+
+    /// Every rule id, for --disable and --list-rules.
+    public static var ids: [String] { all.map(\.id) + frames.map(\.id) }
+
+    // MARK: Rules that look at a whole frame
+
+    static let loginWords = try! NSRegularExpression(pattern: #"^(?:e-?mail(?:\s+address)?|password|username|user\s?name|phone(?:\s+number)?)[:.]?$|\b(?:sign\s?in|log\s?in|sign\s?up|create\s+(?:an\s+)?account|forgot\s+(?:your\s+)?password|continue\s+with\s+(?:apple|google|email))\b"#, options: [.caseInsensitive])
+
+    /// Guideline 2.3.3: screenshots show the app in use, "not merely the title art, login page, or splash screen".
+    public static let loginScreen = FrameRule(
+        id: "login-screen", severity: .warning, guideline: "2.3.3",
+        message: "This frame looks like a login page. Apple wants screenshots of the app in use, not its login page.") { lines in
+        let texts = lines.map { $0.text.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let login = texts.filter { Rules.loginWords.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }
+        // Mostly login words, with room for a status bar and a "Welcome back".
+        guard login.count >= 3, texts.count - login.count <= 4 else { return nil }
+        return login.joined(separator: " / ")
+    }
+
+    public static let frames: [FrameRule] = [loginScreen]
+}
+
+/// A check run on all the text of one screenshot at once.
+public struct FrameRule: Sendable {
+    public let id: String
+    public let severity: Severity
+    public let guideline: String
+    public let message: String
+    /// The words that tripped the rule, or nil.
+    let check: @Sendable ([TextLine]) -> String?
+
+    init(id: String, severity: Severity, guideline: String, message: String, check: @escaping @Sendable ([TextLine]) -> String?) {
+        self.id = id; self.severity = severity; self.guideline = guideline; self.message = message; self.check = check
+    }
 }
 
 public struct Checker: Sendable {
     public var rules: [Rule]
+    public var frameRules: [FrameRule]
     /// Words that are fine for this app (a product called "Free Fire", say). Case-insensitive, whole match.
     public var allowed: Set<String>
 
     public init(rules: [Rule] = Rules.all, disabled: Set<String> = [], allowed: [String] = []) {
         self.rules = rules.filter { !disabled.contains($0.id) }
+        self.frameRules = Rules.frames.filter { !disabled.contains($0.id) }
         self.allowed = Set(allowed.map { $0.lowercased() })
     }
 
@@ -161,6 +238,12 @@ public struct Checker: Sendable {
                     findings.append(Finding(rule: rule.id, severity: rule.severity, guideline: rule.guideline,
                                             message: rule.message, match: match, line: text, box: box))
                 }
+            }
+        }
+        for rule in frameRules {
+            if let match = rule.check(lines), !allowed.contains(match.lowercased()) {
+                findings.append(Finding(rule: rule.id, severity: rule.severity, guideline: rule.guideline,
+                                        message: rule.message, match: match, line: lines.map(\.text).joined(separator: " / "), box: nil))
             }
         }
         return findings

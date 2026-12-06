@@ -9,12 +9,13 @@ Usage: shotcheck [options] <image or folder>...
 
 Options:
   --strict              Fail on warnings too, not only errors.
-  --disable <rule>      Skip a rule (price, free, discount, other-platforms, placeholder, beta). Repeatable.
+  --disable <rule>      Skip a rule. Repeatable. See --list-rules.
   --allow <words>       Words that are fine for this app, such as a product name. Repeatable.
   --languages <list>    Recognition languages, e.g. en-US,de-DE. Default: detect.
   --format <f>          text, json or github. Default: github inside GitHub Actions, else text.
   --text <file.json>    Check text that was already recognized: {"name": ["line", ...]}. Works on any OS.
   --dump                Print the text read from each image.
+  --list-rules          Print every rule with its guideline and level, then exit.
   --config <file>       Settings file. Default: .shotcheck.json in the current folder, if present.
 
 Exit status: 0 nothing to fix, 1 something to fix, 2 bad usage or unreadable input.
@@ -42,6 +43,10 @@ while !args.isEmpty {
     let a = args.removeFirst()
     switch a {
     case "-h", "--help": print(usage); exit(0)
+    case "--list-rules":
+        for r in Rules.all { print("\(r.id)\t\(r.guideline)\t\(r.severity.rawValue)\t\(r.message)") }
+        for r in Rules.frames { print("\(r.id)\t\(r.guideline)\t\(r.severity.rawValue)\t\(r.message)") }
+        exit(0)
     case "--strict": strict = true
     case "--dump": dump = true
     case "--disable": disabled.insert(value(a))
@@ -67,7 +72,7 @@ if let data = try? Data(contentsOf: configURL) {
     } catch { fail("Couldn't read \(configURL.path): \(error)") }
 } else if configPath != nil { fail("No config file at \(configURL.path).") }
 
-let known = Set(Rules.all.map(\.id))
+let known = Set(Rules.ids)
 for id in disabled where !known.contains(id) { fail("No rule called \(id). Rules: \(known.sorted().joined(separator: ", ")).") }
 guard ["text", "json", "github"].contains(format) else { fail("Format must be text, json or github.") }
 

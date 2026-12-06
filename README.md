@@ -19,11 +19,16 @@ That fixture copies a real frame. The original got our app rejected on December 
 | `price` | 2.3.7 | error | `$14.99`, `9,99 €`, `USD 4.99`, `4.99/month`, and `S14.99 once` (when "$" is read as "S") |
 | `free` | 2.3.7 | warning | "Free", "Try it free", "Kostenlos", "無料". Not "hands-free", "ad-free", "free up space". |
 | `discount` | 2.3.7 | warning | "50% off", "limited time", "on sale" |
-| `other-platforms` | 2.3.10 | error | Android, Google Play, Play Store, Galaxy Store, Windows Phone |
+| `other-platforms` | 2.3.10 | error | Android, Google Play, Play Store, Galaxy Store, Wear OS, and marketplaces like AltStore, Epic Games Store, F-Droid, "APK" |
 | `placeholder` | 2.1 | error | Lorem ipsum, TODO, FIXME, "[Insert …]", "placeholder" |
 | `beta` | 2.2 | warning | "Beta", "demo version", "trial version" |
+| `kids` | 2.3.8 | warning | "For Kids", "For Children" (reserved for the Kids Category) |
+| `apple-endorsement` | 5.2.4 | warning | "Editors' Choice", "App of the Day", "Featured by Apple", "Approved by Apple" |
+| `claims` | 2.3.7 | warning | "#1", "No. 1", "the best … app", "top-rated", "world's fastest", "award-winning" |
+| `real-data` | 2.3.9 | warning | Real-looking email addresses. `name@example.com` is fine. |
+| `login-screen` | 2.3.3 | warning | A frame that is mostly a login page (email, password, sign in) |
 
-Errors fail the run. Warnings fail it with `--strict`.
+Errors fail the run. Warnings fail it with `--strict`. `shotcheck --list-rules` prints them all.
 
 ## Install
 
@@ -43,6 +48,7 @@ shotcheck --dump 05-pay-once.png            # also print the text it read
 shotcheck --strict --format json shots/     # warnings fail too; JSON out
 shotcheck --disable free --allow "Free Fire" shots/
 shotcheck --text recognized.json            # check text you already have, on any OS
+shotcheck --disable kids shots/             # your app is in the Kids Category
 ```
 
 Settings can live in `.shotcheck.json`:

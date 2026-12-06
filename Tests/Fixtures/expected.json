@@ -1,5 +1,12 @@
 {
-  "rejected-price.png": ["price"],
+  "rejected-price.png": [
+    "price"
+  ],
   "clean.png": [],
-  "android.png": ["other-platforms"]
+  "android.png": [
+    "other-platforms"
+  ],
+  "login.png": [
+    "login-screen"
+  ]
 }

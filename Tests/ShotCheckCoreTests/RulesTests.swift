@@ -99,6 +99,63 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(Checker(allowed: ["Free"]).check([TextLine("$1.99")]).map(\.rule), ["price"])
     }
 
+    func testMoreMarketplaces() {
+        for said in ["Now on AltStore", "Epic Games Store", "Get the APK", "Wear OS watch faces", "On F-Droid"] {
+            XCTAssertEqual(rules(said), ["other-platforms"], said)
+        }
+        XCTAssertEqual(rules("Pocket apk"), [])   // lowercase "apk" is usually something else
+    }
+
+    func testForKids() {
+        XCTAssertEqual(rules("Made for kids"), ["kids"])
+        XCTAssertEqual(rules("Safe for children"), ["kids"])
+        XCTAssertEqual(rules("Kids mode"), [])
+        XCTAssertEqual(Checker(disabled: ["kids"]).check([TextLine("For Kids")]).count, 0)
+    }
+
+    func testAppleEndorsement() {
+        for said in ["Editor's Choice", "Editors’ Choice", "App of the Day", "Featured by Apple", "Apple Design Award winner",
+                     "Approved by Apple", "Apple-recommended"] {
+            XCTAssertEqual(rules(said), ["apple-endorsement"], said)
+        }
+        XCTAssertEqual(rules("Apple Watch app"), [])
+        XCTAssertEqual(rules("Game of the week"), [])
+    }
+
+    func testClaims() {
+        for said in ["#1 habit tracker", "Rated #1.", "No. 1 in 40 countries", "The best budgeting app", "Best apps of 2026",
+                     "Top-rated game", "World's fastest notes", "Award-winning design"] {
+            XCTAssertEqual(rules(said), ["claims"], said)
+        }
+        for said in ["Track #1", "Level #1", "Song #12", "Best score", "Beat your best game", "Your #1.5 pick"] {
+            XCTAssertEqual(rules(said), [], said)
+        }
+    }
+
+    func testRealLookingEmail() {
+        XCTAssertEqual(rules("jane.doe@gmail.com"), ["real-data"])
+        XCTAssertEqual(rules("jane@example.com"), [])
+        XCTAssertEqual(rules("ana@mail.example.org"), [])
+    }
+
+    // Guideline 2.3.3: not merely a login page.
+    func testLoginPage() {
+        let login = ["9:41", "Welcome back", "Email", "Password", "Forgot password?", "Sign In", "Continue with Apple",
+                     "Don't have an account? Sign up"].map { TextLine($0) }
+        XCTAssertEqual(checker.check(login).map(\.rule), ["login-screen"])
+        XCTAssertEqual(Checker(disabled: ["login-screen"]).check(login).count, 0)
+        // A settings screen with one sign-out row is the app in use.
+        let settings = ["Settings", "Account", "Sign in", "Notifications", "Appearance", "Storage", "Privacy", "Help",
+                        "About"].map { TextLine($0) }
+        XCTAssertEqual(checker.check(settings).map(\.rule), [])
+        // A caption about signing in, over a real screen.
+        XCTAssertEqual(rules("Sign in with Apple in one tap.", "Today", "3 guides", "Wi-Fi setup", "Printer", "Share"), [])
+    }
+
+    func testEveryRuleHasAUniqueID() {
+        XCTAssertEqual(Set(Rules.ids).count, Rules.ids.count)
+    }
+
     func testOneFindingPerMatch() {
         XCTAssertEqual(matches("$14.99 once", "$14.99 once"), ["$14.99"])
     }
