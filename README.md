@@ -66,6 +66,10 @@ jobs:
 
 Findings show up as annotations on the pull request.
 
+## In Claude
+
+[`connector/`](connector/) is a connector for Claude that runs these rules on your App Store Connect listing: review status, a preflight of the version you're about to submit, and the text in its screenshots.
+
 ## Limits
 
 - It reads text, not meaning. A price drawn as an image of coins, or a "free" that is fine in context, needs a human.

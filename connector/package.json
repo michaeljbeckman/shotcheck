@@ -1,0 +1,26 @@
+{
+  "name": "shotcheck-connector",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App Store review status and preflight checks for Claude, as a remote MCP server.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/node.ts",
+    "test": "node --test \"test/*.test.ts\"",
+    "dev": "wrangler dev",
+    "test:workerd": "TARGET=workerd node --test test/e2e.test.ts",
+    "check": "tsc --noEmit",
+    "try": "node scripts/try.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251201.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.0",
+    "wrangler": "^4.0.0"
+  }
+}
