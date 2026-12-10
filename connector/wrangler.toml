@@ -1,0 +1,10 @@
+name = "shotcheck-connector"
+main = "src/worker.ts"
+compatibility_date = "2025-12-01"
+workers_dev = false
+
+# TOKEN_KEY is a secret: wrangler secret put TOKEN_KEY (32 random bytes, base64url).
+# Rotating it signs everyone out; their App Store Connect keys go with it.
+
+[observability]
+enabled = true

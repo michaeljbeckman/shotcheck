@@ -46,3 +46,22 @@ jobs:
           echo '{"05-pay-once.png": ["$14.99 once.", "Unlock for $14.99"], "01.png": ["Walk through anything."]}' > t.json
           set +e; .build/debug/shotcheck --text t.json; status=$?; set -e
           test "$status" -eq 1
+  connector:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: connector
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: connector/package-lock.json
+      - run: npm ci
+      - name: Types
+        run: npx tsc --noEmit
+      - name: Rules, OAuth and every tool, on Node
+        run: npm test
+      - name: The same end-to-end tests on the Cloudflare Workers runtime
+        run: npm run test:workerd

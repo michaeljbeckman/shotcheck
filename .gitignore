@@ -2,3 +2,7 @@
 .swiftpm/
 *.xcodeproj
 .DS_Store
+node_modules/
+.wrangler/
+.dev.vars
+*.p8
