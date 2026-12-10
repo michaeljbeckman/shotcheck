@@ -14,7 +14,7 @@ Claude: Not yet. Five things will block it or get it rejected:
         One screenshot shows "$14.99 once." That's the frame Apple rejected in December (2.3.7).
 ```
 
-It reads with your own App Store Connect API key and never changes anything: the API client only sends `GET`.
+It reads with your own App Store Connect API key and never changes anything: the API client only sends `GET`. Besides Apple's API, `preflight` opens the listing's support, marketing and privacy URLs to see they answer, and `read_screenshots` downloads the screenshots from Apple's image CDN.
 
 ## Tools
 
@@ -35,7 +35,7 @@ In Claude: Settings > Connectors > Add custom connector, and enter the server's 
 - **Issuer ID** and **Key ID**, from App Store Connect > Users and Access > Integrations. Leave Issuer ID empty for an individual key.
 - **The private key**, the `AuthKey_….p8` you downloaded when you made the key.
 
-A key with the Developer or App Manager role works.
+A key with the Developer or App Manager role works. A Sales key can see versions and their review state, but not submissions or listings; the tools say so rather than fail silently.
 
 ## How the key is kept
 

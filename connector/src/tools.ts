@@ -1,6 +1,6 @@
 // The MCP tools. Every one is read-only: the API client only sends GET.
 
-import { Asc } from "./asc.ts";
+import { Asc, AscError } from "./asc.ts";
 import { checkLines, ruleIds } from "./rules.ts";
 import {
   current, findApp, listApps, platformName, preflightChecks, preflightTarget, readListing, stateWords, submissions, submissionWords, urlChecks, versions,
@@ -127,7 +127,15 @@ async function listAppsTool(ctx: Ctx): Promise<ToolResult> {
 
 async function reviewStatus(ctx: Ctx, args: { app: string; platform?: string }): Promise<ToolResult> {
   const app = await findApp(ctx.asc, args.app);
-  const [vs, subs] = await Promise.all([versions(ctx.asc, app.id, args.platform), submissions(ctx.asc, app.id)]);
+  // A Sales-role key reads versions but not review submissions: show what it can.
+  let subsHidden = false;
+  const [vs, subs] = await Promise.all([
+    versions(ctx.asc, app.id, args.platform),
+    submissions(ctx.asc, app.id).catch((e) => {
+      if (e instanceof AscError && e.status === 403) { subsHidden = true; return []; }
+      throw e;
+    }),
+  ]);
   const cur = current(vs);
   const out = [`${app.name} (${app.bundleId})`, ""];
   if (!cur.length) out.push("No App Store versions yet.");
@@ -141,6 +149,7 @@ async function reviewStatus(ctx: Ctx, args: { app: string; platform?: string }):
       out.push(`  ${plat(s.platform)}${ver ? " " + ver.versionString : ""}, ${s.submittedDate ? "submitted " + when(s.submittedDate) : "not submitted"}: ${submissionWords[s.state] ?? s.state}${rejected && s.state !== "UNRESOLVED_ISSUES" ? " An item was rejected." : ""}`);
     }
   }
+  if (subsHidden) out.push("", "Review submissions aren't shown: this key's role can't read them. A Developer or App Manager key can.");
   const needsReading = cur.some((v) => ["REJECTED", "METADATA_REJECTED"].includes(v.state)) || relevant.some((s) => s.state === "UNRESOLVED_ISSUES");
   if (needsReading) out.push("", `Apple's message: App Store Connect > ${app.name} > App Review (https://appstoreconnect.apple.com/apps/${app.id}/distribution/reviewsubmissions). The API doesn't expose it.`);
   return text(out.join("\n"));

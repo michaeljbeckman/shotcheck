@@ -258,6 +258,24 @@ test("every tool, through the MCP client", async () => {
   assert.deepEqual(asc.log.filter((l) => l.method !== "GET" || l.problem), []);
 });
 
+test("a Sales-role key still gets versions, and plain words for the rest", async () => {
+  const { access } = await signIn();
+  const client = await connect(access);
+  asc.state.role = "SALES";
+  try {
+    const status = await client.callTool({ name: "review_status", arguments: { app: "moonwalk" } });
+    assert.equal(status.isError, undefined);
+    assert.match(textOf(status), /iOS 1\.1: Approved\. Waiting for you to release it\./);
+    assert.match(textOf(status), /Review submissions aren't shown: this key's role can't read them/);
+    const pf = await client.callTool({ name: "preflight", arguments: { app: "com.lunarpebble.pretzel" } });
+    assert.equal(pf.isError, true);
+    assert.match(textOf(pf), /Developer or App Manager role/);
+  } finally {
+    asc.state.role = "DEVELOPER";
+    await client.close();
+  }
+});
+
 test("the official SDK's OAuth client connects on its own", async () => {
   let codeVerifier = "";
   let tokens: any;

@@ -128,7 +128,11 @@ function checkQuery(template: string, q: URLSearchParams): string | null {
   return null;
 }
 
+/** What a Sales-role key can read, as checked against the real API on Dec 10, 2026. */
+const salesReadable = new Set(["/v1/apps", "/v1/apps/{id}/appStoreVersions"]);
+
 export async function startMockAsc(opts: { publicKeyPem: string; keyId: string; issuer: string }) {
+  const state = { role: "DEVELOPER" as "DEVELOPER" | "SALES" };
   const key = createPublicKey(opts.publicKeyPem);
   const log: Logged[] = [];
   let base = "";
@@ -156,6 +160,9 @@ export async function startMockAsc(opts: { publicKeyPem: string; keyId: string; 
     if (jwtProblem) return send(401, { errors: [{ status: "401", code: "NOT_AUTHORIZED", title: "Authentication credentials are missing or invalid.", detail: jwtProblem }] });
     const template = matchSpec(url.pathname);
     if (!template) return fail(404, "unknown path " + url.pathname);
+    if (state.role === "SALES" && !salesReadable.has(template)) {
+      return send(403, { errors: [{ status: "403", code: "FORBIDDEN_ERROR", title: "This request is forbidden for security reasons", detail: "The API key in use does not allow this request" }] });
+    }
     const qp = checkQuery(template, url.searchParams);
     if (qp) return fail(400, qp);
 
@@ -200,5 +207,5 @@ export async function startMockAsc(opts: { publicKeyPem: string; keyId: string; 
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
   base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   W = world(base);
-  return { url: base, log, close: () => new Promise<void>((r) => server.close(() => r())) };
+  return { url: base, log, state, close: () => new Promise<void>((r) => server.close(() => r())) };
 }
